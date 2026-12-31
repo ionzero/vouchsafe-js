@@ -84,7 +84,7 @@ export class Identity {
   }
 
   async revoke(vouchToken, opts = {}) {
-    // Revoke a specific vouch, or pass { revokes: 'all' } to revoke all for that subject
+    // Revoke a specific vouch
     return revokeVouchToken(vouchToken, this.keypair, opts);
   }
 

@@ -145,59 +145,33 @@ async function prepareTclean(rawTokens, trustedIssuers) {
             continue;
         }
 
-        // if our revokes field  have to revoke all - we find all
-        if (revoke_token.revokes === "all") {
-            const remaining = [];
-            for (const tok of revoke_candidates) {
-                const candidate_token = tok.decoded;
-                // we don't revoke burns or other revokes.
-                if (isBurnToken(candidate_token) || isRevocationToken(candidate_token)) {
-                    continue;
-                }
-                const candidate_id = tokenId(candidate_token.iss, candidate_token.jti);
+        const remaining = [];
 
-                // We have to check multiple items to know if we can revoke.
+        for (const tok of revoke_candidates) {
+            const candidate_token = tok.decoded;
+            const candidate_hash = tok.hash;
+            if (isBurnToken(candidate_token) || isRevocationToken(candidate_token)) {
+                continue;
+            }
 
-                // First, revoke tokens can only revoke from the same issuer for the same subject.
-                if ( candidate_token.iss === revoke_token.iss && candidate_token.sub === revoke_token.sub &&
-                     candidate_token.kind === "vch:vouch" && revoke_token.vch_iss === candidate_token.vch_iss &&
-                     revoke_token.vch_sum === candidate_token.vch_sum) {
-
+            const candidate_id = tokenId(candidate_token.iss, candidate_token.jti);
+            // First, revoke tokens can only revoke from the same issuer for the same subject.
+            if ( candidate_token.jti === revoke_token.revokes && candidate_token.iss === revoke_token.iss && candidate_token.sub === revoke_token.sub ) {
+                // They must also have a matching sub, vch_iss, and vch_sum (to be sure they are referencing the correct token)
+                if (candidate_token.kind === "vch:vouch" && revoke_token.vch_iss === candidate_token.vch_iss && revoke_token.vch_sum === candidate_token.vch_sum) {
+                    delete tokenGraph.by_iss_jti[candidate_id];
+                } else if (candidate_token.kind === "vch:attest" && revoke_token.vch_iss === candidate_token.iss && revoke_token.vch_sum === candidate_hash) {
+                    // if revoking an attest, the vch_iss matches iss and vch_sum matches the hash of the canditate token
                     delete tokenGraph.by_iss_jti[candidate_id];
                 } else {
                     remaining.push(tok);
                 }
+            } else {
+                remaining.push(tok);
             }
-            tokenGraph.by_subject[target_id] = remaining;
-        } else {
-            const remaining = [];
-
-            for (const tok of revoke_candidates) {
-                const candidate_token = tok.decoded;
-                const candidate_hash = tok.hash;
-                if (isBurnToken(candidate_token) || isRevocationToken(candidate_token)) {
-                    continue;
-                }
-
-                const candidate_id = tokenId(candidate_token.iss, candidate_token.jti);
-                // First, revoke tokens can only revoke from the same issuer for the same subject.
-                if ( candidate_token.jti === revoke_token.revokes && candidate_token.iss === revoke_token.iss && candidate_token.sub === revoke_token.sub ) {
-                    // They must also have a matching sub, vch_iss, and vch_sum (to be sure they are referencing the correct token)
-                    if (candidate_token.kind === "vch:vouch" && revoke_token.vch_iss === candidate_token.vch_iss && revoke_token.vch_sum === candidate_token.vch_sum) {
-                        delete tokenGraph.by_iss_jti[candidate_id];
-                    } else if (candidate_token.kind === "vch:attest" && revoke_token.vch_iss === candidate_token.iss && revoke_token.vch_sum === candidate_hash) {
-                        // if revoking an attest, the vch_iss matches iss and vch_sum matches the hash of the canditate token
-                        delete tokenGraph.by_iss_jti[candidate_id];
-                    } else {
-                        remaining.push(tok);
-                    }
-                } else {
-                    remaining.push(tok);
-                }
-            }
-
-            tokenGraph.by_subject[target_id] = remaining;
         }
+
+        tokenGraph.by_subject[target_id] = remaining;
     }
 
     //console.log(JSON.stringify(tokenGraph, undefined, 4));

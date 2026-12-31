@@ -130,8 +130,8 @@ export async function createRevokeToken(args, issuer, issuerKeyPair) {
         throw new Error('Revocation tokens must not include exp');
     }
 
-    if (!args.revokes || (args.revokes !== 'all' && !/^[0-9a-f\-]{36}$/.test(args.revokes))) {
-        throw new Error('revokes must be "all" or a valid UUID');
+    if (!args.revokes || !/^[0-9a-f\-]{36}$/.test(args.revokes)) {
+        throw new Error('revokes must be a valid UUID');
     }
 
     return createJwt(issuer, issuerKeyPair.publicKey, issuerKeyPair.privateKey, claims);
@@ -240,8 +240,8 @@ export async function validateVouchToken(token) {
         // revoke tokens can't have a purpose claim
         if (typeof decoded.purpose != 'undefined') throw new Error('Vouch token may not have both revokes and purpose');
         if (typeof decoded.exp != 'undefined') throw new Error('Revocation tokens must not include exp');
-        if (decoded.revokes !== 'all' && !isValidUUID(decoded.revokes)) {
-            throw new Error('revokes field must be "all" or a UUID');
+        if (!isValidUUID(decoded.revokes)) {
+            throw new Error('revokes field must be a valid UUID');
         }
     } else {
         throw new Error('Invalid token: Unable to determine token type');
