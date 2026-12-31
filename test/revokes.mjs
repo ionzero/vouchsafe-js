@@ -69,22 +69,6 @@ describe('validateTrustChain() - revocation cases', () => {
         assert.strictEqual(result.valid, false, 'Expected failure due to explicit revocation');
     });
 
-    it('should fail if root revokes all from mid (revokes: all)', async () => {
-        const revokeAll = await revokeVouchToken(midVouch, midIdentity.keypair, {
-            revokes: 'all'
-        });
-        const tokens = [
-            leafToken,
-            midVouch,
-            rootVouch,
-            revokeAll
-        ];
-
-        const result = await validateTrustChain(tokens, leafToken, trustedIssuers, [purpose]);
-
-        assert.strictEqual(result.valid, false, 'Expected failure due to revokes: all');
-    });
-
     it('should succeed when no revocation is present', async () => {
         const tokens = [
             leafToken,

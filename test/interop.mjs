@@ -25,6 +25,14 @@ describe('Runtime interoperability corpus', function () {
       assert.ok(protectedIdentity.keypair.encryptedPrivateKey);
       assert.ok(!protectedIdentity.keypair.privateKey);
     }
+    const tokenDir = path.join(dir, 'tokens');
+    for (const filename of fs.readdirSync(tokenDir)) {
+      const token = fs.readFileSync(path.join(tokenDir, filename), 'utf8').trim();
+      const payload = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString('utf8'));
+      if (payload.kind === 'vch:revoke') {
+        assert.match(payload.revokes, /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+      }
+    }
     await validateInteropAssets(dir);
   });
 
@@ -38,7 +46,7 @@ describe('Runtime interoperability corpus', function () {
       'identity_rejected_ambiguous_private_key_fields',
       'trust_chain_valid_permuted_bundle',
       'trust_chain_valid_bundle_without_subject',
-      'trust_chain_rejected_revoke_all',
+      'trust_chain_rejected_revoked',
       'trust_chain_rejected_leaf_revoked',
       'trust_chain_valid_forged_revoke_ignored',
       'trust_chain_rejected_root_burned',

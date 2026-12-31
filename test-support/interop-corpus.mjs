@@ -88,7 +88,6 @@ export async function writeInteropCorpus(outputDir, producer = 'js') {
   const intermediateVouch = await intermediate.vouch(leafAttestation, { purpose: validPurpose, exp: expiry });
   const rootVouch = await root.vouch(intermediateVouch, { purpose: validPurpose, exp: expiry });
   const rootRevoke = await root.revoke(rootVouch);
-  const intermediateRevokeAll = await intermediate.revoke(intermediateVouch, { revokes: 'all' });
   const leafRevoke = await leaf.revoke(leafAttestation);
   const forgedRevoke = await createJwt(
     attacker.urn,
@@ -219,7 +218,6 @@ export async function writeInteropCorpus(outputDir, producer = 'js') {
     intermediateVouch,
     rootVouch,
     rootRevoke,
-    intermediateRevokeAll,
     leafRevoke,
     forgedRevoke,
     intermediateBurn,
@@ -246,7 +244,6 @@ export async function writeInteropCorpus(outputDir, producer = 'js') {
     intermediateVouch: 'intermediate-vouch.jwt',
     rootVouch: 'root-vouch.jwt',
     rootRevoke: 'root-revoke.jwt',
-    intermediateRevokeAll: 'intermediate-revoke-all.jwt',
     leafRevoke: 'leaf-revoke.jwt',
     forgedRevoke: 'forged-revoke.jwt',
     intermediateBurn: 'intermediate-burn.jwt',
@@ -285,7 +282,6 @@ export async function writeInteropCorpus(outputDir, producer = 'js') {
     validPermuted: await writeBundle(rootDir, bundlesDir, 'valid-permuted', [rootVouch, leafAttestation, intermediateVouch]),
     validWithoutSubject: await writeBundle(rootDir, bundlesDir, 'valid-without-subject', [intermediateVouch, rootVouch]),
     revoked: await writeBundle(rootDir, bundlesDir, 'revoked', [leafAttestation, intermediateVouch, rootVouch, rootRevoke]),
-    revokeAll: await writeBundle(rootDir, bundlesDir, 'revoke-all', [leafAttestation, intermediateVouch, rootVouch, intermediateRevokeAll]),
     leafRevoked: await writeBundle(rootDir, bundlesDir, 'leaf-revoked', [leafAttestation, intermediateVouch, rootVouch, leafRevoke]),
     forgedRevoke: await writeBundle(rootDir, bundlesDir, 'forged-revoke', [leafAttestation, intermediateVouch, rootVouch, forgedRevoke]),
     burned: await writeBundle(rootDir, bundlesDir, 'burned', [leafAttestation, intermediateVouch, rootVouch, intermediateBurn]),
@@ -352,7 +348,6 @@ export async function writeInteropCorpus(outputDir, producer = 'js') {
       }, {
         required_purposes: [validPurpose],
       }),
-      buildTestCase('trust_chain_rejected_revoke_all', 'trust_chain_reject', { tokens_bundle: bundlePaths.revokeAll, subject_token: tokenPaths.leafAttestation, trusted_issuers: rel(rootDir, trustedMsgSigningPath) }, { required_purposes: [validPurpose] }),
       buildTestCase('trust_chain_rejected_leaf_revoked', 'trust_chain_reject', { tokens_bundle: bundlePaths.leafRevoked, subject_token: tokenPaths.leafAttestation, trusted_issuers: rel(rootDir, trustedMsgSigningPath) }, { required_purposes: [validPurpose] }),
       buildTestCase('trust_chain_valid_forged_revoke_ignored', 'trust_chain_validate', { tokens_bundle: bundlePaths.forgedRevoke, subject_token: tokenPaths.leafAttestation, trusted_issuers: rel(rootDir, trustedMsgSigningPath) }, { required_purposes: [validPurpose] }),
       buildTestCase('trust_chain_rejected_burned', 'trust_chain_reject', {

@@ -6,6 +6,7 @@ import {
   createJwt,
   createVouchToken,
   createVouchsafeIdentity,
+  createRevokeToken,
   isBurnToken,
   isRevocationToken,
   validateVouchToken,
@@ -87,6 +88,15 @@ describe('Vouchsafe token structural validation', function () {
     await assert.rejects(() => validateVouchToken(token), /revokes field/i);
   });
 
+  it('rejects revocation creation with a non-UUID target', async function () {
+    await assert.rejects(() => createRevokeToken({
+      sub: crypto.randomUUID(),
+      vch_iss: subjectIssuer.urn,
+      vch_sum: '0'.repeat(64),
+      revokes: 'all',
+    }, issuer.urn, issuer.keypair), /revokes must be a valid UUID/i);
+  });
+
   it('rejects revocations that carry a purpose', async function () {
     const token = await sign({
       kind: 'vch:revoke',
@@ -94,7 +104,7 @@ describe('Vouchsafe token structural validation', function () {
       sub: crypto.randomUUID(),
       vch_iss: subjectIssuer.urn,
       vch_sum: '0'.repeat(64),
-      revokes: 'all',
+      revokes: crypto.randomUUID(),
       purpose: 'email-confirmation',
     });
 
@@ -107,9 +117,13 @@ describe('Vouchsafe token structural validation', function () {
     await assert.rejects(() => verifyVouchToken(vouch, otherSubject), /does not match subject token.*jti/i);
   });
 
-  it('identifies valid burn and revocation payload shapes', function () {
+  it('identifies valid burn and UUID-targeted revocation payload shapes', function () {
     assert.strictEqual(isBurnToken({ kind: 'vch:burn', iss: issuer.urn, burns: issuer.urn }), true);
-    assert.strictEqual(isRevocationToken({ kind: 'vch:revoke', revokes: 'all' }), true);
+    assert.strictEqual(isRevocationToken({ kind: 'vch:revoke', revokes: crypto.randomUUID() }), true);
+  });
+
+  it('rejects non-UUID targets in revocation type guards', function () {
+    assert.throws(() => isRevocationToken({ kind: 'vch:revoke', revokes: 'all' }), /invalid revoke token/i);
   });
 
   it('rejects malformed burn and revocation payload shapes in type guards', function () {

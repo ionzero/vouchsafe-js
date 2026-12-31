@@ -130,7 +130,7 @@ export async function createRevokeToken(args, issuer, issuerKeyPair) {
         throw new Error('Revocation tokens must not include exp');
     }
 
-    if (!args.revokes || !/^[0-9a-f\-]{36}$/.test(args.revokes)) {
+    if (!isValidUUID(args.revokes)) {
         throw new Error('revokes must be a valid UUID');
     }
 
@@ -298,7 +298,7 @@ export function isBurnToken(token) {
 
 export function isRevocationToken(token) {
     if (token.kind == 'vch:revoke') {
-        if (typeof token.revokes == 'string') {
+        if (isValidUUID(token.revokes)) {
             return true;
         } else {
             throw new Error('Invalid Revoke token, no valid revoke target');
